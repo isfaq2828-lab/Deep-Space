@@ -787,23 +787,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="game-badge">DEEP SPACE</span>
         <div class="flex items-center gap-1.5">
-          <button class="menu-action-chip" id="menuFullscreenBtn" aria-label="Toggle Fullscreen">
-            <svg id="fsEnterIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <polyline points="9 21 3 21 3 15"></polyline>
-              <line x1="21" y1="3" x2="14" y2="10"></line>
-              <line x1="3" y1="21" x2="10" y2="14"></line>
-            </svg>
-            <svg id="fsExitIcon" class="hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="4 14 10 14 10 20"></polyline>
-              <polyline points="20 10 14 10 14 4"></polyline>
-              <line x1="14" y1="10" x2="21" y2="3"></line>
-              <line x1="3" y1="21" x2="10" y2="14"></line>
-            </svg>
-            <span id="menuFullscreenLabel">FULLSCREEN</span>
-          </button>
-
-          <button class="menu-action-chip" id="menuAudioBtn" aria-label="Toggle Sound">
+<button class="menu-action-chip" id="menuAudioBtn" aria-label="Toggle Sound">
             <svg id="soundOnIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -2949,68 +2933,8 @@
       const soundOffIcon = document.getElementById('soundOffIcon');
       const menuAudioBtn = document.getElementById('menuAudioBtn');
       const menuAudioLabel = document.getElementById('menuAudioLabel');
-      const menuFullscreenBtn = document.getElementById('menuFullscreenBtn');
-      const menuFullscreenLabel = document.getElementById('menuFullscreenLabel');
-      const fsEnterIcon = document.getElementById('fsEnterIcon');
-      const fsExitIcon = document.getElementById('fsExitIcon');
       const pauseIcon = document.getElementById('pauseIcon');
       const playIcon = document.getElementById('playIcon');
-
-      let pseudoFullscreen = false;
-
-      function isFullscreenActive() {
-        return Boolean(document.fullscreenElement || pseudoFullscreen);
-      }
-
-      function syncFullscreenUI() {
-        const active = isFullscreenActive();
-        if (fsEnterIcon) fsEnterIcon.classList.toggle('hidden', active);
-        if (fsExitIcon) fsExitIcon.classList.toggle('hidden', !active);
-        if (menuFullscreenLabel) menuFullscreenLabel.textContent = active ? 'EXIT FS' : 'FULLSCREEN';
-      }
-
-      async function toggleFullscreenMode() {
-        sound.playClick();
-        const targetEl = document.documentElement;
-        try {
-          if (document.fullscreenElement) {
-            if (typeof document.exitFullscreen === 'function') {
-              await document.exitFullscreen();
-            }
-            pseudoFullscreen = false;
-            syncFullscreenUI();
-            syncResize();
-            showToast('Exited fullscreen');
-            return;
-          }
-
-          if (pseudoFullscreen) {
-            pseudoFullscreen = false;
-            syncFullscreenUI();
-            syncResize();
-            showToast('Exited fullscreen');
-            return;
-          }
-
-          if (targetEl && typeof targetEl.requestFullscreen === 'function') {
-            await targetEl.requestFullscreen();
-            pseudoFullscreen = false;
-            syncFullscreenUI();
-            syncResize();
-            showToast('Fullscreen enabled');
-          } else {
-            pseudoFullscreen = true;
-            syncFullscreenUI();
-            syncResize();
-            showToast('Expanded view enabled');
-          }
-        } catch (_) {
-          pseudoFullscreen = !pseudoFullscreen;
-          syncFullscreenUI();
-          syncResize();
-          showToast(pseudoFullscreen ? 'Expanded view enabled' : 'Expanded view closed');
-        }
-      }
 
       function showToast(msg) {
         if (!toastBanner) return;
@@ -4269,17 +4193,7 @@
             });
           }
 
-          if (menuFullscreenBtn) {
-            menuFullscreenBtn.addEventListener('click', toggleFullscreenMode);
-          }
-
-          document.addEventListener('fullscreenchange', () => {
-            if (!document.fullscreenElement) {
-              pseudoFullscreen = false;
-            }
-            syncFullscreenUI();
-            syncResize();
-          });
+          document.addEventListener('fullscreenchange', syncResize);
 
           const shopTabs = document.querySelectorAll('.shop-tab');
           shopTabs.forEach((tab) => {
@@ -4757,5 +4671,25 @@
       }
     })();
   </script>
+
+<script>
+(() => {
+ let pending=false, entered=!!document.fullscreenElement;
+ function enterGameFullscreen(){
+  if(entered||pending||document.fullscreenElement)return;
+  const root=document.documentElement;
+  const request=root.requestFullscreen||root.webkitRequestFullscreen;
+  if(typeof request!=='function')return;
+  pending=true; let result;
+  try{result=request===root.requestFullscreen?request.call(root,{navigationUI:'hide'}):request.call(root)}catch(_){pending=false;return}
+  if(result&&typeof result.then==='function')result.then(()=>{entered=true;pending=false}).catch(()=>{pending=false});
+  else{entered=true;pending=false}
+ }
+ if('PointerEvent' in window)document.addEventListener('pointerdown',enterGameFullscreen,{capture:true,passive:true});
+ else document.addEventListener('touchstart',enterGameFullscreen,{capture:true,passive:true});
+ document.addEventListener('click',enterGameFullscreen,true);
+ document.addEventListener('fullscreenchange',()=>{entered=!!document.fullscreenElement});
+})();
+</script>
 </body>
 </html>
